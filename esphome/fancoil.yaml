@@ -1,0 +1,273 @@
+esphome:
+  name: fancoilbus
+  friendly_name: Fancoil RS485
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: NONE
+  manual_ip:
+    static_ip: 192.168.1.XX   # cambia por la IP fija que quieras (o usa DHCP y borra manual_ip)
+    gateway: 192.168.1.1
+    subnet: 255.255.255.0
+    dns1: 192.168.1.1
+
+  ap:
+    ssid: !secret ap_ssid
+    password: !secret ap_password
+
+captive_portal:
+
+# === MIDEA XYE (lambdas) â Fancoil KOSNER (Midea) â LECTURA ===
+# Bus X/Y/E propietario Midea, 4800 8N1. X->A, Y->B. DE manual = GPIO21.
+uart:
+  id: xye_uart
+  tx_pin: GPIO17
+  rx_pin: GPIO18
+  baud_rate: 4800
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+
+output:
+  - platform: gpio
+    pin: GPIO21
+    id: de_pin
+
+globals:
+  - id: g_have
+    type: bool
+    initial_value: 'false'
+  - id: g_mode
+    type: uint8_t
+    initial_value: '0'
+  - id: g_fan
+    type: uint8_t
+    initial_value: '0'
+  - id: g_fanspeed
+    type: uint8_t
+    initial_value: '0'
+  - id: g_temp
+    type: uint8_t
+    initial_value: '0'
+  - id: g_t1
+    type: uint8_t
+    initial_value: '0'
+  - id: g_coila
+    type: uint8_t
+    initial_value: '0'
+  - id: g_t3
+    type: uint8_t
+    initial_value: '0'
+  - id: g_b21
+    type: uint8_t
+    initial_value: '0'
+  - id: g_d_mode
+    type: uint8_t
+    initial_value: '0x88'
+  - id: g_d_fan
+    type: uint8_t
+    initial_value: '0x80'
+  - id: g_d_temp
+    type: uint8_t
+    initial_value: '22'
+  - id: g_last_mode
+    type: uint8_t
+    initial_value: '0x88'
+  - id: g_last_cmd_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: g_raw
+    type: std::string
+    initial_value: '""'
+
+interval:
+  - interval: 15s
+    then:
+      - lambda: |-
+          static const uint8_t q[16] = {0xaa,0xc0,0x00,0x00,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x3f,0x81,0x55};
+          while (id(xye_uart).available()) { uint8_t t; id(xye_uart).read_byte(&t); }
+          id(de_pin).turn_on();
+          id(xye_uart).write_array(q, 16);
+          id(xye_uart).flush();
+          id(de_pin).turn_off();
+          ESP_LOGI("xye", "QUERY enviada");
+  - interval: 1s
+    then:
+      - lambda: |-
+          int n = id(xye_uart).available();
+          if (n >= 32) {
+            uint8_t buf[40];
+            for (int i = 0; i < n && i < 40; i++) { id(xye_uart).read_byte(&buf[i]); }
+            if (buf[0] == 0xaa) {
+              id(g_mode)  = buf[8];
+              id(g_fan)   = buf[9];
+              id(g_temp)  = buf[10];
+              id(g_t1)    = buf[11];
+              id(g_coila) = buf[12];
+              id(g_t3)    = buf[14];
+              id(g_fanspeed) = buf[19];
+              id(g_b21)      = buf[21];
+              char b[8]; std::string s;
+              for (int i = 0; i < 30; i++) { sprintf(b, "%02X ", buf[i]); s += b; }
+              id(g_raw) = s;
+              id(g_have) = true;
+              if (id(g_last_cmd_ms) == 0 || millis() - id(g_last_cmd_ms) > 20000) {
+                id(g_d_mode) = id(g_mode);
+                id(g_d_temp) = id(g_temp);
+                if (id(g_mode) != 0x00) id(g_last_mode) = id(g_mode);
+                if (id(g_fan) == 0x81) id(g_d_fan) = 0x80;
+                else { int sp = id(g_fanspeed)/8; id(g_d_fan) = (sp>=6)?0x01:((sp>=3)?0x02:0x03); }
+              }
+              ESP_LOGI("xye", "RX %d: modo %02X fan %02X cons %u T1 %u", n, buf[8], buf[9], buf[10], buf[11]);
+            }
+          } else if (n > 0) {
+            ESP_LOGD("xye", "RX parcial: %d", n);
+          }
+
+sensor:
+  - platform: template
+    name: "Fancoil Â· Temp ambiente T1"
+    unit_of_measurement: "Â°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: 'if (!id(g_have)) return {}; return ((float) id(g_t1) - 48.0f) / 2.0f;'
+  - platform: template
+    name: "Fancoil Â· Consigna"
+    unit_of_measurement: "Â°C"
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: 'if (!id(g_have)) return {}; return (float) id(g_temp);'
+text_sensor:
+  - platform: template
+    name: "Fancoil Â· Modo"
+    update_interval: 5s
+    lambda: |-
+      if (!id(g_have)) return {};
+      switch (id(g_mode)) {
+        case 0x00: return {"off"};
+        case 0x80: return {"auto"};
+        case 0x88: return {"cool"};
+        case 0x82: return {"dry"};
+        case 0x84: return {"heat"};
+        case 0x81: return {"fan_only"};
+        default:   return {"?"};
+      }
+  - platform: template
+    name: "Fancoil Â· Velocidad"
+    update_interval: 5s
+    lambda: |-
+      if (!id(g_have)) return {};
+      if (id(g_fan) != 0x81) return {"vel " + std::to_string(id(g_fanspeed) / 8)};
+      return {"auto/noct"};
+  - platform: template
+    name: "Fancoil Â· XYE raw"
+    update_interval: 15s
+    lambda: 'if (!id(g_have)) return {}; return {id(g_raw)};'
+ 
+
+script:
+  - id: send_cmd
+    then:
+      - lambda: |-
+          uint8_t f[16];
+          f[0]=0xAA; f[1]=0xC3; f[2]=0x00; f[3]=0x00; f[4]=0x80; f[5]=0x00;
+          f[6]=id(g_d_mode);
+          f[7]=id(g_d_fan);
+          f[8]=(id(g_d_mode)==0x81) ? 0xFF : id(g_d_temp);
+          f[9]=0x00; f[10]=0x00; f[11]=0x00; f[12]=0x00;
+          f[13]=0xFF - 0xC3;
+          int s=0; for(int i=1;i<=13;i++) s+=f[i];
+          f[14]=(uint8_t)((256 - (s & 0xFF)) & 0xFF);
+          f[15]=0x55;
+          while (id(xye_uart).available()) { uint8_t t; id(xye_uart).read_byte(&t); }
+          id(de_pin).turn_on();
+          id(xye_uart).write_array(f, 16);
+          id(xye_uart).flush();
+          id(de_pin).turn_off();
+          id(g_last_cmd_ms) = millis();
+          ESP_LOGI("xye", "CMD m=%02X f=%02X t=%02X crc=%02X", f[6], f[7], f[8], f[14]);
+
+switch:
+  - platform: template
+    name: "Fancoil encendido"
+    restore_mode: DISABLED
+    lambda: 'return id(g_have) && id(g_mode) != 0x00;'
+    turn_on_action:
+      - lambda: 'id(g_d_mode) = id(g_last_mode);'
+      - script.execute: send_cmd
+    turn_off_action:
+      - lambda: 'id(g_d_mode) = 0x00;'
+      - script.execute: send_cmd
+
+select:
+  - platform: template
+    name: "Fancoil modo set"
+    options: ["auto", "cool", "dry", "heat", "fan_only"]
+    lambda: |-
+      if (!id(g_have)) return {};
+      switch (id(g_mode)) {
+        case 0x80: return std::string("auto");
+        case 0x88: return std::string("cool");
+        case 0x82: return std::string("dry");
+        case 0x84: return std::string("heat");
+        case 0x81: return std::string("fan_only");
+        default: return {};
+      }
+    set_action:
+      - lambda: |-
+          std::string o = x;
+          uint8_t m = id(g_d_mode);
+          if (o=="auto") m=0x80; else if (o=="cool") m=0x88; else if (o=="dry") m=0x82;
+          else if (o=="heat") m=0x84; else if (o=="fan_only") m=0x81;
+          id(g_d_mode)=m;
+          if (m != 0x00) id(g_last_mode)=m;
+      - script.execute: send_cmd
+  - platform: template
+    name: "Fancoil ventilador set"
+    options: ["auto", "alta", "media", "baja"]
+    lambda: |-
+      if (!id(g_have)) return {};
+      if (id(g_fan) == 0x81) return std::string("auto");
+      int s = id(g_fanspeed) / 8;
+      if (s >= 6) return std::string("alta");
+      if (s >= 3) return std::string("media");
+      return std::string("baja");
+    set_action:
+      - lambda: |-
+          std::string o = x;
+          if (o=="auto") id(g_d_fan)=0x80;
+          else if (o=="alta") id(g_d_fan)=0x01;
+          else if (o=="media") id(g_d_fan)=0x02;
+          else id(g_d_fan)=0x03;
+      - script.execute: send_cmd
+
+number:
+  - platform: template
+    name: "Fancoil consigna set"
+    min_value: 16
+    max_value: 30
+    step: 1
+    unit_of_measurement: "Â°C"
+    lambda: 'if (!id(g_have)) return {}; return (float) id(g_temp);'
+    set_action:
+      - lambda: 'id(g_d_temp) = (uint8_t) x;'
+      - script.execute: send_cmd

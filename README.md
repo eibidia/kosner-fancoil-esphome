@@ -31,8 +31,8 @@ cp secrets.yaml.example secrets.yaml   # rellena con lo tuyo
 
 | Pieza | Detalle |
 |---|---|
-| Placa ESP32‑S3 con RS485 | <!-- CONFIRMAR modelo exacto --> |
-| Transceptor RS485 | MAX485 / automático (según placa) |
+| Placa ESP32‑S3 | DevKitC‑1 o compatible (en ESPHome: `board: esp32-s3-devkitc-1`) |
+| Módulo RS485 | TTL↔RS485 tipo MAX485, con pin de dirección **DE/RE** |
 | Cable | Al bus **X / Y / E** del fancoil |
 
 El bus del fancoil va a **Midea XYE, 4800 8N1**. En el firmware los pines por defecto son **TX=GPIO17, RX=GPIO18**, y del manual: **X→A, Y→B**. Lo tienes con fotos en la guía de conexiones.

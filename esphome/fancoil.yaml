@@ -34,7 +34,7 @@ wifi:
 
 captive_portal:
 
-# === MIDEA XYE (lambdas) â Fancoil KOSNER (Midea) â LECTURA ===
+# === MIDEA XYE (lambdas) — Fancoil KOSNER (Midea) — LECTURA ===
 # Bus X/Y/E propietario Midea, 4800 8N1. X->A, Y->B. DE manual = GPIO21.
 uart:
   id: xye_uart
@@ -143,22 +143,22 @@ interval:
 
 sensor:
   - platform: template
-    name: "Fancoil Â· Temp ambiente T1"
-    unit_of_measurement: "Â°C"
+    name: "Fancoil · Temp ambiente T1"
+    unit_of_measurement: "°C"
     device_class: temperature
     state_class: measurement
     accuracy_decimals: 0
     update_interval: 5s
     lambda: 'if (!id(g_have)) return {}; return ((float) id(g_t1) - 48.0f) / 2.0f;'
   - platform: template
-    name: "Fancoil Â· Consigna"
-    unit_of_measurement: "Â°C"
+    name: "Fancoil · Consigna"
+    unit_of_measurement: "°C"
     accuracy_decimals: 0
     update_interval: 5s
     lambda: 'if (!id(g_have)) return {}; return (float) id(g_temp);'
 text_sensor:
   - platform: template
-    name: "Fancoil Â· Modo"
+    name: "Fancoil · Modo"
     update_interval: 5s
     lambda: |-
       if (!id(g_have)) return {};
@@ -172,14 +172,14 @@ text_sensor:
         default:   return {"?"};
       }
   - platform: template
-    name: "Fancoil Â· Velocidad"
+    name: "Fancoil · Velocidad"
     update_interval: 5s
     lambda: |-
       if (!id(g_have)) return {};
       if (id(g_fan) != 0x81) return {"vel " + std::to_string(id(g_fanspeed) / 8)};
       return {"auto/noct"};
   - platform: template
-    name: "Fancoil Â· XYE raw"
+    name: "Fancoil · XYE raw"
     update_interval: 15s
     lambda: 'if (!id(g_have)) return {}; return {id(g_raw)};'
  
@@ -266,7 +266,7 @@ number:
     min_value: 16
     max_value: 30
     step: 1
-    unit_of_measurement: "Â°C"
+    unit_of_measurement: "°C"
     lambda: 'if (!id(g_have)) return {}; return (float) id(g_temp);'
     set_action:
       - lambda: 'id(g_d_temp) = (uint8_t) x;'

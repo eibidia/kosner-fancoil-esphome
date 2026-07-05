@@ -39,6 +39,31 @@ El bus del fancoil va a **Midea XYE, 4800 8N1**. En el firmware los pines por de
 
 ---
 
+## Qué puedes leer y qué puedes controlar
+
+Estas son las entidades que crea el firmware en Home Assistant. Detalle completo en [`docs/04-entidades-y-control.md`](docs/04-entidades-y-control.md).
+
+### Lecturas permitidas (solo lectura)
+
+| Entidad | Tipo | Qué devuelve |
+|---|---|---|
+| **Temp ambiente (T1)** | sensor (°C) | Temperatura ambiente que mide el propio fancoil. Con histórico en HA (*measurement*) |
+| **Consigna** | sensor (°C) | La temperatura objetivo que reporta la unidad |
+| **Modo** | sensor de texto | `off` / `auto` / `cool` / `dry` / `heat` / `fan_only` |
+| **Velocidad** | sensor de texto | Velocidad actual del ventilador (`vel N` o `auto/noct`) |
+| **XYE raw** | sensor de texto | La trama cruda del bus, para depurar (ver [protocolo](docs/03-protocolo-xye.md)) |
+
+### Modificaciones permitidas (control)
+
+| Entidad | Tipo | Qué hace | Valores |
+|---|---|---|---|
+| **Encendido** | switch | Enciende / apaga el fancoil | on / off |
+| **Consigna set** | number | Fija la temperatura objetivo | 16–30 °C, pasos de 1 °C |
+| **Modo set** | select | Cambia el modo de trabajo | `auto`, `cool`, `dry`, `heat`, `fan_only` |
+| **Ventilador set** | select | Cambia la velocidad del ventilador | `auto`, `alta`, `media`, `baja` |
+
+---
+
 ## Cómo está organizado esto
 
 | Documento | De qué va |

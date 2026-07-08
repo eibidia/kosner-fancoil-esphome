@@ -17,7 +17,7 @@ El bus va a **RS485, 4800 baudios, 8 datos, sin paridad, 1 stop (8N1)**.
 - Un tramo de cable para el bus **X/Y/E**.
 - Destornillador pequeño.
 
-| Producto | Enlace (limpio, sin seguimiento) |
+| Producto | Enlace |
 |---|---|
 | Módulo RS485 | https://es.aliexpress.com/item/1005010436682293.html |
 | Alimentador 220 V → 5 V | https://es.aliexpress.com/item/1005007088963278.html |
@@ -49,7 +49,7 @@ Con todo **sin alimentar**, une pin a pin:
 
 Ojo con lo de siempre: **DI a TX, RO a RX** y **DE+RE juntos** a GPIO21.
 
-## Paso 3 · Localiza el bloque correcto en la placa (aquí está el truco)
+## Paso 3 · Localiza el bloque correcto en la placa
 
 Con el fancoil **sin tensión**, abre y busca los bloques de comunicación. Hay **tres** y solo uno es el bueno:
 
@@ -57,8 +57,7 @@ Con el fancoil **sin tensión**, abre y busca los bloques de comunicación. Hay 
 - **`P · Q · E`** → "TO UPPER UNIT" (unidad superior). **No es este.**
 - **`E · X · Y`** → "TO CCM. COMM.BUS". **Este sí.** ✅
 
-📷 **Foto/esquema de la placa:** `imgs/fancoil-esquema-control.jpeg`
-*(localiza en el esquema el bloque "TO CCM. COMM.BUS" = E · X · Y)*
+📷 **Foto/esquema de la placa:** `imgs/fancoil-esquema-control.jpeg` — busca en él el bloque "TO CCM. COMM.BUS" (E · X · Y).
 
 ## Paso 4 · Conecta A/B/GND del módulo a X/Y/E
 

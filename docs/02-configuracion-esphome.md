@@ -26,7 +26,7 @@ Coloca [`esphome/fancoil.yaml`](../esphome/fancoil.yaml) junto a `secrets.yaml`.
 
 - Nombre del dispositivo e IP fija (o quita `manual_ip:` y usa DHCP).
 - Que los pines del `uart` (TX GPIO17, RX GPIO18) y el `flow_control_pin: GPIO21` cuadran con tu montaje.
-- Que el bus está a **4800 8N1** (es lo propio del XYE; no lo cambies salvo que sepas lo que haces).
+- Que el bus está a **4800 8N1**, lo propio del XYE.
 
 ## Paso 3 — primer flasheo por USB
 

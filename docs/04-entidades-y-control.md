@@ -24,6 +24,49 @@ La idea es que puedas montarte una tarjeta de clima normal en el panel: encender
 
 > El sensor **Temp ambiente (T1)** es de tipo *measurement*, así que Home Assistant le guarda histórico y puedes graficar la evolución de la temperatura.
 
+## El panel
+
+Así queda con tarjetas *tile* de serie (sin instalar nada extra):
+
+![Panel del fancoil en Home Assistant](imgs/dashboard-ha.png)
+
+El YAML de la sección (edita el panel → añadir sección → tres puntos → *Editar en YAML*):
+
+```yaml
+type: grid
+cards:
+  - type: heading
+    heading: Fancoil
+    icon: mdi:fan
+  - type: tile
+    entity: switch.fancoil_encendido
+    name: Encendido
+    icon: mdi:power
+    features:
+      - type: toggle
+  - type: tile
+    entity: number.fancoil_consigna_set
+    name: Consigna
+    icon: mdi:thermostat
+    features:
+      - type: numeric-input
+        style: buttons
+  - type: tile
+    entity: select.fancoil_modo_set
+    name: Modo
+    icon: mdi:tune-variant
+    features:
+      - type: select-options
+  - type: tile
+    entity: select.fancoil_ventilador_set
+    name: Ventilador
+    icon: mdi:fan
+    features:
+      - type: select-options
+```
+
+Si al adoptar el dispositivo tus entidades salieron con otro `entity_id`, cámbialos por los tuyos (Ajustes → Dispositivos → tu fancoil).
+
 ---
 
 ⬅️ Antes: [3) Protocolo XYE](03-protocolo-xye.md)

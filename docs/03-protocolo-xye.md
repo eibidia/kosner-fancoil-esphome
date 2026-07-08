@@ -10,7 +10,7 @@ Aviso de partida: esto no es documentación oficial. El **XYE** es un bus propie
 
 ## Ver la trama cruda
 
-Para depurar (y para que la comunidad siga mapeando bytes), el firmware expone la **trama completa en crudo** en un sensor de texto, `Fancoil · XYE (raw)`. Es una tira de bytes en hexadecimal, algo así:
+Para depurar, el firmware expone la **trama completa en crudo** en un sensor de texto, `Fancoil · XYE (raw)`. Es una tira de bytes en hexadecimal, algo así:
 
 ```
 AA C0 80 00 00 00 E0 00 88 01 15 5D D7 D7 FF 00 00 00 00 38 00 04 00 00 00 00 00 18 FF FF
@@ -20,12 +20,12 @@ Si te pones a mapear campos nuevos, este sensor es tu mejor amigo: cambia una co
 
 ## Lo que está confirmado
 
-- **Temperatura ambiente (T1).** Sale de un byte de la trama con esta fórmula: **`(byte − 48) / 2`** en °C. (Por eso en el firmware verás una `lambda` haciendo justo eso.)
+- **Temperatura ambiente (T1).** Sale de un byte de la trama con esta fórmula: **`(byte − 48) / 2`** en °C.
 - **Control.** El encendido/apagado, la consigna, el modo y la velocidad del ventilador se mandan **componiendo una trama de comando** que el ESP escribe en el bus. La consigna va como un byte de temperatura; el modo y el ventilador, como códigos.
 
 ## Lo que queda por mapear
 
-No tengo aún un mapa byte a byte completo y verificado de toda la trama. Lo honesto es decirlo: hay campos (algunos estados, contadores, flags) que todavía no están identificados del todo. Si tú los sacas mirando el `xye_raw`, abre un issue o un PR y lo incorporamos.
+No tengo aún un mapa byte a byte completo y verificado de toda la trama. Hay campos (algunos estados, contadores, flags) que todavía no están identificados del todo. Si los sacas mirando el `xye_raw`, abre un issue o un PR y los incorporamos.
 
 ---
 

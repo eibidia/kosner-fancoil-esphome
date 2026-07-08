@@ -6,6 +6,12 @@ Está escrito para quien empieza: desde cablear el bus hasta ver las entidades d
 
 ![ESPHome](https://img.shields.io/badge/ESPHome-2026.x-blue) ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-local-41BDF5) ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
+Así queda el panel en Home Assistant:
+
+![Panel del fancoil en Home Assistant](docs/imgs/dashboard-ha.png)
+
+El código de estas tarjetas lo tienes en [`docs/04-entidades-y-control.md`](docs/04-entidades-y-control.md).
+
 ---
 
 ## ⚠️ Antes de meter mano
@@ -13,17 +19,6 @@ Está escrito para quien empieza: desde cablear el bus hasta ver las entidades d
 - **230 V dentro.** Te conectas al bus de control de un equipo enchufado a la red. Tocarlo puede **cargarte la garantía** y, mal hecho, es peligroso. Bajo tu responsabilidad.
 - **XYE es propietario.** El mapa de tramas de este repo lo saqué **por ingeniería inversa**, mirando el bus. No es documentación oficial, y puede cambiar entre modelos o versiones de firmware.
 - **Ni Kosner ni Midea están detrás de esto.** Proyecto de aficionado. Las marcas son de sus dueños.
-- **Manual.** No incluyo ningún manual. Si añades recortes, con atribución y solo lo justo.
-
-## 🔐 Nada de secretos en el repo
-
-El firmware usa `!secret`; tú te haces tu `secrets.yaml` en local (git lo ignora):
-
-```bash
-cp secrets.yaml.example secrets.yaml   # rellena con lo tuyo
-```
-
-`secrets.yaml`, `.env` y los `*.key` están en `.gitignore`. Ese fichero no se sube nunca.
 
 ---
 
@@ -73,11 +68,11 @@ Estas son las entidades que crea el firmware en Home Assistant. Detalle completo
 | [`docs/03-protocolo-xye.md`](docs/03-protocolo-xye.md) | La estructura de las tramas XYE (bytes de lectura y de comando), reescrita |
 | [`docs/04-entidades-y-control.md`](docs/04-entidades-y-control.md) | Entidades en HA y control de encendido/consigna/modo/ventilador |
 | [`docs/codigos-averia.md`](docs/codigos-averia.md) | Códigos de avería/aviso de la placa (b3, C41, C51, J, P7…) |
-| [`esphome/fancoil.yaml`](esphome/fancoil.yaml) | El firmware ESPHome completo (**saneado**, usa `!secret`) |
+| [`esphome/fancoil.yaml`](esphome/fancoil.yaml) | El firmware ESPHome completo |
 
 ---
 
-## En cuatro pasos (si ya te manejas)
+## En cuatro pasos
 
 1. **Conecta** el ESP32↔RS485 al bus **X/Y/E** del fancoil. → [guía](docs/01-conexiones-fisicas.md)
 2. `cp secrets.yaml.example secrets.yaml` y mete tu WiFi y tus claves.

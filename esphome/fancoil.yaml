@@ -1,9 +1,20 @@
+# =====================================================================
+# Fancoil Kosner (bus Midea XYE) -> Home Assistant
+# ESPHome + RS485 (4800 8N1)
+#
+# Como usarlo (paso a paso en docs/02-configuracion-esphome.md):
+#   1) Copia secrets.yaml.example a secrets.yaml EN ESTA MISMA CARPETA
+#      y rellenalo (WiFi, clave de la API, contrasena OTA).
+#   2) esphome run fancoil.yaml         (la primera vez, por cable USB)
+# =====================================================================
 esphome:
   name: fancoilbus
   friendly_name: Fancoil RS485
 
 esp32:
   board: esp32-s3-devkitc-1
+  # 16MB es la flash de mi placa. Si la tuya trae 8MB o 4MB, cambialo:
+  # con un tamano mayor que el real la placa no arranca.
   flash_size: 16MB
   framework:
     type: esp-idf
@@ -22,11 +33,14 @@ wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   power_save_mode: NONE
-  manual_ip:
-    static_ip: 192.168.1.XX   # cambia por la IP fija que quieras (o usa DHCP y borra manual_ip)
-    gateway: 192.168.1.1
-    subnet: 255.255.255.0
-    dns1: 192.168.1.1
+  # Por defecto la IP la reparte tu router (DHCP) y no hay que tocar nada.
+  # Si prefieres IP fija, quita los "#" de este bloque y pon una IP libre
+  # de TU red (y tu puerta de enlace):
+  # manual_ip:
+  #   static_ip: 192.168.1.51
+  #   gateway: 192.168.1.1
+  #   subnet: 255.255.255.0
+  #   dns1: 192.168.1.1
 
   ap:
     ssid: !secret ap_ssid
@@ -34,8 +48,10 @@ wifi:
 
 captive_portal:
 
-# === MIDEA XYE (lambdas) — Fancoil KOSNER (Midea) — LECTURA ===
-# Bus X/Y/E propietario Midea, 4800 8N1. X->A, Y->B. DE manual = GPIO21.
+# === MIDEA XYE (lambdas) — Fancoil KOSNER (Midea) — LECTURA Y CONTROL ===
+# Bus X/Y/E propietario Midea, 4800 8N1. X->A, Y->B, E->GND.
+# Pines: TX=GPIO17, RX=GPIO18, DE/RE=GPIO21 (se conmuta a mano en los lambdas; los mismos
+# pines que trae la Waveshare ESP32-S3-RS485-CAN). Tramas explicadas en docs/03-protocolo-xye.md
 uart:
   id: xye_uart
   tx_pin: GPIO17
@@ -147,7 +163,7 @@ sensor:
     unit_of_measurement: "°C"
     device_class: temperature
     state_class: measurement
-    accuracy_decimals: 0
+    accuracy_decimals: 1   # el bus da la temperatura en pasos de 0,5 °C
     update_interval: 5s
     lambda: 'if (!id(g_have)) return {}; return ((float) id(g_t1) - 48.0f) / 2.0f;'
   - platform: template
@@ -182,7 +198,6 @@ text_sensor:
     name: "Fancoil · XYE raw"
     update_interval: 15s
     lambda: 'if (!id(g_have)) return {}; return {id(g_raw)};'
- 
 
 script:
   - id: send_cmd
